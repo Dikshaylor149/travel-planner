@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const Trip = require('./models/Trip');
 const { calculateTripBudget } = require('./services/budgetService');
 const { searchPlace } = require('./services/mapsService');
+const { handleChatMessage } = require('./services/chatbotService');
 
 const app = express();
 app.use(cors());
@@ -52,13 +53,11 @@ function formatResponse(trip) {
   return { trip: plain, budgetSummary: calculateTripBudget(plain) };
 }
 
-// Get current trip + server-computed budget summary
 app.get('/api/trip', async (req, res) => {
   const trip = await getActiveTrip();
   res.json(formatResponse(trip));
 });
 
-// Update trip settings (title, dates, totalBudget)
 app.put('/api/trip', async (req, res) => {
   const { title, startDate, endDate, totalBudget } = req.body;
   const trip = await getActiveTrip();
@@ -70,7 +69,6 @@ app.put('/api/trip', async (req, res) => {
   res.json(formatResponse(trip));
 });
 
-// Add destination via Google Places/Maps service
 app.post('/api/trip/destinations', async (req, res) => {
   const { query, notes } = req.body;
   if (!query) return res.status(400).json({ error: 'Place query is required' });
@@ -82,7 +80,6 @@ app.post('/api/trip/destinations', async (req, res) => {
   res.status(201).json(formatResponse(trip));
 });
 
-// Delete destination
 app.delete('/api/trip/destinations/:id', async (req, res) => {
   const trip = await getActiveTrip();
   trip.destinations = trip.destinations.filter((d) => String(d._id) !== req.params.id);
@@ -90,7 +87,6 @@ app.delete('/api/trip/destinations/:id', async (req, res) => {
   res.json(formatResponse(trip));
 });
 
-// Add itinerary activity
 app.post('/api/trip/itinerary', async (req, res) => {
   const { day, time, title, location, estimatedCost, actualCost, notes } = req.body;
   if (!title) return res.status(400).json({ error: 'Activity title is required' });
@@ -109,7 +105,6 @@ app.post('/api/trip/itinerary', async (req, res) => {
   res.status(201).json(formatResponse(trip));
 });
 
-// Update activity costs (Estimated vs. Actual)
 app.put('/api/trip/itinerary/:id', async (req, res) => {
   const { estimatedCost, actualCost } = req.body;
   const trip = await getActiveTrip();
@@ -121,7 +116,6 @@ app.put('/api/trip/itinerary/:id', async (req, res) => {
   res.json(formatResponse(trip));
 });
 
-// Delete itinerary activity
 app.delete('/api/trip/itinerary/:id', async (req, res) => {
   const trip = await getActiveTrip();
   trip.itinerary = trip.itinerary.filter((a) => String(a._id) !== req.params.id);
@@ -129,7 +123,6 @@ app.delete('/api/trip/itinerary/:id', async (req, res) => {
   res.json(formatResponse(trip));
 });
 
-// Add travel document
 app.post('/api/trip/documents', async (req, res) => {
   const { title, type, referenceCode, notes } = req.body;
   if (!title) return res.status(400).json({ error: 'Document title is required' });
@@ -137,6 +130,15 @@ app.post('/api/trip/documents', async (req, res) => {
   trip.documents.push({ _id: Date.now().toString(), title, type: type || 'Ticket', referenceCode: referenceCode || '', notes: notes || '' });
   if (!useMemoryFallback) await trip.save();
   res.status(201).json(formatResponse(trip));
+});
+
+app.post('/api/trip/chat', async (req, res) => {
+  const { message } = req.body;
+  if (!message) return res.status(400).json({ error: 'Message is required' });
+  const trip = await getActiveTrip();
+  const result = handleChatMessage(message, trip);
+  if (result.mutated && !useMemoryFallback) await trip.save();
+  res.json({ reply: result.reply, ...formatResponse(trip) });
 });
 
 const PORT = process.env.PORT || 5000;
