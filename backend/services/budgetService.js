@@ -1,4 +1,3 @@
-// All Budget vs. Actual calculations strictly on the server side
 function calculateTripBudget(trip) {
   const totalBudget = Number(trip.totalBudget) || 0;
   const itinerary = trip.itinerary || [];
@@ -15,15 +14,7 @@ function calculateTripBudget(trip) {
   if (rawPercent >= 100) status = 'over-budget';
   else if (rawPercent >= 80) status = 'warning';
 
-  return {
-    totalBudget,
-    totalEstimated,
-    totalActual,
-    remaining,
-    percentUsed,
-    rawPercent,
-    status
-  };
+  return { totalBudget, totalEstimated, totalActual, remaining, percentUsed, rawPercent, status };
 }
 
 module.exports = { calculateTripBudget };

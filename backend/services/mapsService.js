@@ -10,7 +10,6 @@ const FALLBACK_PLACES = {
 
 async function searchPlace(query) {
   const apiKey = process.env.GOOGLE_MAPS_API_KEY;
-
   if (apiKey) {
     try {
       const url = `https://maps.googleapis.com/maps/api/place/textsearch/json`;
