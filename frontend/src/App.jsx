@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const API = 'http://localhost:5000/api/trip';
+const API = 'http://localhost:5001/api/trip';
 
 export default function App() {
   const [trip, setTrip] = useState(null);
